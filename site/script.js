@@ -399,7 +399,7 @@ function twinkle(t) {
 function tick(now) {
   clock += Math.min((now - last) / 1000, 0.05);
   last = now;
-  const ready = blocked || bloom.readyState >= 3 || bloom.error || clock > flight.done + 20;
+  const ready = blocked || film.primed || clock > flight.done + 90;
   if (leaveAt === Infinity && !asking && clock > flight.done + HOLD_SECONDS && ready) {
     if (blocked) { asking = true; offer(say.blocked, unblock); }
     else letGo();
@@ -433,16 +433,44 @@ function makeFilm(name) {
   const video = { muted: "", playsinline: "", preload: "auto", tabindex: "-1" };
   const carryOn = add("video", { ...video, loop: "" }), build = add("video", video);
   carryOn.muted = build.muted = true;
-  if (!calm.matches) {
-    carryOn.src = `media/${name}-${shape}-loop.mp4`;
-    build.src = `media/${name}-${shape}-bloom.mp4`;
-  }
   sky.before(box);
-  return { name, shape, box, still: image, loop: carryOn, bloom: build };
+  const made = { name, shape, box, still: image, loop: carryOn, bloom: build, stop: new AbortController() };
+  if (calm.matches) {                // a still picture only: nothing to download
+    made.hasBloom = made.hasLoop = Promise.resolve();
+    return made;
+  }
+  // Each video is downloaded whole before it plays, so a slow connection makes her wait a
+  // little longer at the words instead of watching the flowers stop halfway. The build-up first.
+  const fetchInto = (el, url) => fetch(url, { signal: made.stop.signal })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+    .then(blob => { el.src = URL.createObjectURL(blob); })
+    .catch(err => { if (!made.stop.signal.aborted) el.src = url; });     // stream it, then
+  made.hasBloom = fetchInto(build, `media/${name}-${shape}-bloom.mp4`);
+  made.hasLoop = made.hasBloom.then(() => fetchInto(carryOn, `media/${name}-${shape}-loop.mp4`));
+  return made;
+}
+
+// Once a film's build-up is here: can this phone play it without a tap?
+function prepare(mine) {
+  mine.hasBloom.then(async () => {
+    if (film !== mine || mine.stop.signal.aborted) return;
+    const allowed = await prime(mine.bloom);
+    if (film !== mine) return;
+    if (!allowed) blocked = true;
+    mine.primed = true;
+  });
+  mine.hasLoop.then(() => { if (!mine.stop.signal.aborted && film === mine) prime(mine.loop); });
 }
 
 function dropFilm(old) {
-  for (const v of [old.bloom, old.loop]) { v.onended = null; v.pause(); v.removeAttribute("src"); v.load(); }
+  old.stop.abort();
+  for (const v of [old.bloom, old.loop]) {
+    v.onended = null;
+    v.pause();
+    if (v.src.startsWith("blob:")) URL.revokeObjectURL(v.src);
+    v.removeAttribute("src");
+    v.load();
+  }
   old.box.remove();
 }
 
@@ -497,7 +525,8 @@ async function startLoop() {
   videoShown = true;
   loop.classList.add("shown");
   firstFrame(loop, () => mine.bloom.classList.remove("shown"));
-  loop.play().catch(() => {});       // if it can't, the finished picture simply stays on screen
+  // the last frame of the build-up stays until the loop is here and playing
+  mine.hasLoop.then(() => { if (film === mine) loop.play().catch(() => {}); });
   arrived();
 }
 
@@ -552,9 +581,7 @@ async function write(lines, name, next) {
   }
   last = performance.now();
   frame = requestAnimationFrame(tick);
-  const mine = film, allowed = prime(bloom), also = prime(loop);
-  if (!(await allowed) && film === mine) blocked = true;
-  await also;
+  prepare(film);
 }
 
 // Straight into a scene, with nothing written first.
@@ -565,8 +592,8 @@ function play(name, next) {
   videoShown = false;
   wipe();
   if (calm.matches) return showStill();
-  prime(loop);
-  startBloom();
+  const mine = film;
+  mine.hasBloom.then(() => { if (film === mine) startBloom(); });
 }
 
 /* ---------- petals, fireflies and sparkle ---------- */
@@ -884,7 +911,7 @@ tall.addEventListener("change", () => {
   ({ bloom, loop } = film);
   const wasStill = old.still.classList.contains("shown");
   dropFilm(old);
-  if (act === "words") { if (!calm.matches) { prime(bloom); prime(loop); } }
+  if (act === "words") { if (!calm.matches) prepare(film); }
   else if (wasStill || calm.matches) showStill();
   else startLoop();
 });

@@ -23,18 +23,20 @@ os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 import pygame
 
 SIZES = {"phone": (1080, 2340), "desktop": (2560, 1440)}
+# Drawn at SIZES, sent at this width: small enough to stream on mobile internet.
+WEB_WIDTH = {"phone": 720, "desktop": 1600}
 MODULES = {"lilies": "lily_bouquet", "willow": "willow_swing", "ring": "diamond_ring"}
 
 # view: how much of the scene fits across. letter: letter size in pixels. crf: quality (lower = better).
 # shine: the brightness that becomes full white (lower = brighter).
 # For the lilies, the website's script.js repeats size and view so its butterfly lines up with the video's.
 LOOKS = {
-    ("lilies", "phone"): dict(view=6.7, zoom=2.3, letter=10, crf=27),
-    ("lilies", "desktop"): dict(view=17.0, zoom=1.85, letter=10, crf=25),
-    ("willow", "phone"): dict(view=6.5, letter=13, crf=31),
-    ("willow", "desktop"): dict(view=15.0, letter=13, crf=30),
-    ("ring", "phone"): dict(view=0.64, letter=11, crf=28, shine=0.70),
-    ("ring", "desktop"): dict(view=0.21, letter=10, crf=27, shine=0.70),
+    ("lilies", "phone"): dict(view=6.7, zoom=2.3, letter=10, crf=31),
+    ("lilies", "desktop"): dict(view=17.0, zoom=1.85, letter=10, crf=31),
+    ("willow", "phone"): dict(view=6.5, letter=13, crf=33),
+    ("willow", "desktop"): dict(view=15.0, letter=13, crf=33),
+    ("ring", "phone"): dict(view=0.64, letter=11, crf=30, shine=0.70),
+    ("ring", "desktop"): dict(view=0.21, letter=10, crf=30, shine=0.70),
 }
 
 
@@ -107,13 +109,13 @@ def shine(look: dict) -> str:
     return f"colorlevels=rimax={top}:gimax={top}:bimax={top}"
 
 
-def encode(parts: list[str], out: Path, look: dict) -> None:
+def encode(parts: list[str], out: Path, look: dict, width: int) -> None:
     listing = out.with_suffix(".txt")
     listing.write_text("".join(f"file '{Path(p).resolve()}'\n" for p in parts))
     subprocess.run(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(listing),
-         "-vf", f"{shine(look)},scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
-         "-c:v", "libx264", "-preset", "slow", "-crf", str(look["crf"]), "-profile:v", "high",
+         "-vf", f"{shine(look)},scale={width}:-2:flags=lanczos,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
+         "-c:v", "libx264", "-preset", "veryslow", "-crf", str(look["crf"]), "-profile:v", "high",
          "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "iec61966-2-1",
          "-an", "-movflags", "+faststart", str(out)], check=True)
     listing.unlink()
@@ -133,9 +135,9 @@ def main() -> None:
             parts.append(path)
             print(f"{name}: {len(parts)}/{len(jobs)} parts", flush=True)
     split = cuts.index(turn)
-    encode(parts[:split], folder / f"{name}-bloom.mp4", look)
-    encode(parts[split:], folder / f"{name}-loop.mp4", look)
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", parts[split], "-vf", shine(look), "-frames:v", "1",
+    encode(parts[:split], folder / f"{name}-bloom.mp4", look, WEB_WIDTH[shape])
+    encode(parts[split:], folder / f"{name}-loop.mp4", look, WEB_WIDTH[shape])
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", parts[split], "-vf", f"{shine(look)},scale={WEB_WIDTH[shape]}:-2:flags=lanczos", "-frames:v", "1",
                     "-q:v", "4", str(folder / f"{name}-poster.jpg")], check=True)
 
 

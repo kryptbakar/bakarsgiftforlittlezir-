@@ -1,0 +1,193 @@
+@font-face {
+  font-family: "Fleur De Leah";
+  src: url("fonts/fleur-de-leah.woff2") format("woff2");
+  font-display: block;
+}
+@font-face {
+  font-family: "Pagella";            /* the typeface of the book */
+  src: url("fonts/pagella-italic.woff2") format("woff2");
+  font-style: italic;
+  font-display: swap;
+}
+
+:root {
+  --night: #000;                     /* same black as the videos */
+  --petal: #fff2f8;
+  --pink: #ff9ac8;
+  --hand: "Fleur De Leah", cursive;
+  --book: italic 400 1em/1.62 "Pagella", "Palatino", "Palatino Linotype", Georgia, serif;
+  --edge: max(24px, env(safe-area-inset-left), env(safe-area-inset-right));
+}
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--night);
+  color: var(--petal);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* ---------- the pictures ---------- */
+
+#stage, #sky, .film, .film > * { position: fixed; inset: 0; width: 100%; height: 100%; }
+#sky { z-index: 1; pointer-events: none; }
+.film > * { object-fit: cover; opacity: 0; }
+.film > .shown { opacity: 1; }
+.film img { transition: opacity 1.6s ease; }
+.film { transition: opacity 1.6s ease; }
+.film.dim { opacity: .34; }
+.film.dimmer { opacity: .17; }
+.film.gone { opacity: 0; }
+
+/* ---------- kind words ---------- */
+
+#note, #ending {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  padding: calc(60px + env(safe-area-inset-top)) var(--edge) calc(60px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+.kind {
+  max-width: 11.5em;
+  font: clamp(42px, 4.2vmin + 26px, 80px)/1.08 var(--hand);
+  text-wrap: balance;
+  padding: .1em .15em .25em;
+  background: linear-gradient(170deg, var(--petal) 30%, var(--pink));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: arrive 1.8s cubic-bezier(.2, .7, .2, 1) both;
+  transition: opacity 1.2s ease, transform 1.2s ease;
+}
+#note.low { justify-content: flex-end; padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
+#note.low .kind { white-space: pre-line; font-size: clamp(34px, 3vmin + 22px, 58px); max-width: 13em; }
+.kind.leaving { opacity: 0; transform: translateY(-10px); }
+@keyframes arrive { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+
+/* ---------- letters ---------- */
+
+#letter {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  touch-action: none;
+  animation: show 1.6s ease both;
+  transition: opacity 1.5s ease;
+}
+#letter.leaving { opacity: 0; }
+#letter::before, #letter::after {                 /* soft edges, top and bottom */
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 22%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(#000 15%, transparent);
+}
+#letter::after { inset: auto 0 0; background: linear-gradient(transparent, #000 85%); }
+#letter article {
+  max-width: 33em;
+  margin: 0 auto;
+  padding: 34vh var(--edge) 0;
+  font: var(--book);
+  font-size: clamp(18px, 1vmin + 13px, 23px);
+  color: rgb(255 242 248 / .93);
+  will-change: transform;
+}
+#letter p + p { margin-top: .8em; }
+#letter .title { font: clamp(46px, 4vmin + 32px, 72px)/1 var(--hand); color: var(--pink); text-align: center; margin-bottom: .55em; }
+#letter .dear, #letter .sign { font: 2em/1.1 var(--hand); }
+#letter .sign { color: var(--pink); text-align: right; margin-top: .4em; }
+@keyframes show { from { opacity: 0; } }
+
+/* ---------- the end ---------- */
+
+#ending { justify-content: flex-end; padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
+#ending::before {
+  content: "";
+  position: fixed;
+  inset: auto 0 0;
+  height: 260px;
+  z-index: -1;
+  background: linear-gradient(transparent, rgb(0 0 0 / .8) 55%);
+}
+#ending > * { animation: arrive 1.8s ease both; }
+#ending .days { font: clamp(48px, 5vmin + 30px, 76px)/1 var(--hand); }
+#ending .since { font: var(--book); font-size: 18px; margin-top: 8px; animation-delay: .6s; }
+
+/* ---------- buttons, only when needed ---------- */
+
+button { border: 0; background: none; color: inherit; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+
+#foot {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 3;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+#button, #song {
+  pointer-events: auto;
+  min-height: 48px;
+  padding: 4px 24px 8px;
+  border-radius: 24px;
+  background: rgb(0 0 0 / .55);
+  color: var(--petal);
+  font: 32px/1.1 var(--hand);
+  white-space: nowrap;
+  animation: arrive 1.4s ease both;
+}
+
+/* ---------- her song, a little card in the corner ---------- */
+
+#music {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+#disc {                                          /* a tiny record */
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  opacity: .55;
+  background:
+    radial-gradient(circle, var(--pink) 0 5px, #1a0a12 5.5px 7px, var(--pink) 7.5px 11px, transparent 11.5px),
+    repeating-radial-gradient(circle, #111 0 1.5px, #262026 2px 2.5px);
+  box-shadow: 0 0 0 1px rgb(255 154 200 / .45), 0 0 14px rgb(255 154 200 / .18);
+  transition: opacity 1s;
+}
+#music.on #disc { opacity: .85; animation: spin 4s linear infinite; }
+@keyframes spin { to { rotate: 360deg; } }
+#song { font-size: 26px; min-height: 44px; padding: 2px 18px 6px; transition: opacity 1.5s; animation: arrive 1.4s ease both, breathe 2.4s ease-in-out 1.4s infinite; }
+@keyframes breathe { 50% { opacity: .6; } }
+#song.fading { animation: none; opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kind, #ending > *, #button, #song { animation-name: show; }
+  #music.on #disc { animation: none; }
+}
+
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.plain { position: fixed; inset: 40% 0 auto; text-align: center; font: 56px var(--hand); }

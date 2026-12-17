@@ -1,0 +1,6 @@
+.venv/
+.vscode/
+__pycache__/
+.DS_Store
+# the original download; the site uses site/media/song.m4a
+Harry_Styles_*.m4a
